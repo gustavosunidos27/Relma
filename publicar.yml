@@ -1,0 +1,50 @@
+name: Publicar o Relma
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Baixar o reconhecimento facial (MediaPipe)
+        run: npm ci
+      - name: Montar o site
+        run: |
+          mkdir -p _site/vendor/mediapipe _site/vendor/models
+          cp -r index.html estilo.css manifest.webmanifest sw.js js icons _site/
+          cp node_modules/@mediapipe/tasks-vision/vision_bundle.mjs _site/vendor/mediapipe/
+          cp -r node_modules/@mediapipe/tasks-vision/wasm _site/vendor/mediapipe/
+          curl -fsSL --retry 3 -o _site/vendor/models/face_landmarker.task \
+            https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+          sed -i "s/__VERSAO__/${GITHUB_SHA::8}/" _site/sw.js
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  publicar:
+    needs: montar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
