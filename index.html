@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="noite">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relma</title>
+<meta name="description" content="Relma: comunicação pelos olhos — piscada, olhar e voz.">
+<meta name="theme-color" content="#0b1220">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Relma">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand"><span class="logo" data-ic="logo"></span><b>Relma</b><span id="who"></span></div>
+    <button id="modePill" class="pill" title="Trocar o jeito de escolher"><span id="modeTxt"></span><span data-ic="down"></span></button>
+    <div class="status"><span id="camDot" class="dot"></span><span id="camTxt">Câmera desligada</span></div>
+    <div class="sensor" title="Barra de cima: quanto o olho está fechado (traço vermelho = limite). Barra de baixo: tempo de olhos fechados para pausar.">
+      <span id="meter"><span id="meterFill"></span><span id="meterThr"></span></span>
+      <span id="hold"><span id="holdFill"></span></span>
+    </div>
+    <span id="evt"></span>
+    <span class="sp"></span>
+    <button class="ib upd hidden" id="btnUpdate" data-ic="refresh"><span>Atualizar app</span></button>
+    <button class="ib hidden" id="btnInstall" data-ic="install"><span>Instalar</span></button>
+    <button class="ib" id="btnMic" data-ic="mic"><span>Ouvir pergunta</span></button>
+    <button class="ib hidden" id="btnRecenter" data-ic="target"><span>Ajuste rápido</span></button>
+    <button class="ib" id="btnCal" data-ic="calib"><span>Calibrar</span></button>
+    <button class="ib" id="btnCam" data-ic="cam"><span>Câmera</span></button>
+    <button class="ib" id="btnFull" data-ic="full"><span>Tela cheia</span></button>
+    <button class="ib" id="btnCfg" data-ic="gear"><span>Ajustes</span></button>
+  </header>
+  <section id="textBox">
+    <div id="q"></div>
+    <div id="line"><span id="text"></span><span id="caret"></span></div>
+  </section>
+  <main id="board"></main>
+</div>
+
+<div id="ptr" class="hidden"></div>
+<div id="faceAlert" class="hidden">Não estou vendo o rosto dela — ajuste a câmera ou a posição</div>
+<div id="camWrap" class="hidden"><video id="cam" playsinline muted></video><span id="faceTxt">—</span></div>
+
+<div id="start" class="screen">
+  <div class="startCard">
+    <span class="logo big" data-ic="logo"></span>
+    <h1>Relma</h1>
+    <p class="tag">Comunicação pelos olhos</p>
+    <p> As linhas acendem uma de cada vez, como na prancheta: <b>uma piscada</b> escolhe, <b>duas piscadas</b> voltam, <b>olhos fechados por 3 segundos</b> pausam.</p>
+    <div class="btns">
+      <button class="big" id="goCam">Começar com a câmera</button>
+      <button class="ghost" id="goKey">Testar com o teclado</button>
+      <button class="ghost hidden" id="goInstall" data-ic="install"><span>Instalar no aparelho</span></button>
+    </div>
+    <p class="small">Teste sem câmera: segure a barra de espaço (= olho fechado) · setas ← → ↑ (= olhar para os lados) · mouse.</p>
+  </div>
+</div>
+
+<div id="modes" class="screen hidden">
+  <div class="sheet">
+    <div class="sheetHead"><h2>Como ela vai escolher?</h2><button class="ghost" id="modesClose">Fechar</button></div>
+    <div id="modeCards"></div>
+    <div class="sheetFoot">
+      <button class="ghost" id="goPos" data-ic="cam"><span>Posicionar a câmera</span></button>
+      <span class="small">Dica: comece pela piscada. Quando ela estiver segura, experimente os outros modos.</span>
+    </div>
+  </div>
+</div>
+
+<div id="pos" class="screen hidden">
+  <div class="posWrap">
+    <div class="posCam"><video id="posVideo" playsinline muted></video><svg viewBox="0 0 160 90" preserveAspectRatio="none"><ellipse cx="80" cy="45" rx="22" ry="30"/></svg></div>
+    <div class="posSide">
+      <h2>Posicione a câmera</h2>
+      <p class="small">O rosto dela deve ficar dentro do oval, de frente, com luz suave vindo da frente (não de uma janela atrás dela).</p>
+      <ul id="posChecks"></ul>
+      <div class="btns"><button class="big" id="posNext">Continuar para a calibração</button><button class="ghost" id="posClose">Fechar</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="yesno" class="screen hidden">
+  <button class="ghost back" id="ynBack">Voltar ao teclado</button>
+  <div class="yn" id="ynSim">SIM</div>
+  <div class="yn" id="ynNao">NÃO</div>
+  <div class="help" id="ynHelp"></div>
+</div>
+
+<div id="alarm" class="screen hidden"><span data-ic="bell" class="alarmIc"></span>CHAMANDO<small id="alarmSub">Clique ou aperte qualquer tecla para parar · 2 piscadas também param</small></div>
+
+<div id="paused" class="screen hidden"><span data-ic="pause" class="pauseIc"></span>Pausado<small>Feche os olhos por alguns segundos para voltar</small><button class="big" id="btnResume">Retomar</button></div>
+
+<div id="calib" class="screen hidden">
+  <div id="calDot"></div>
+  <div id="calTxt">Calibrando…</div>
+  <div id="calSub"></div>
+  <button class="ghost" id="calStop">Cancelar</button>
+</div>
+
+<div id="cfg" class="hidden"><div class="card">
+  <div class="cfgHead"><h2>Ajustes</h2><button class="big" id="cfgClose">Fechar</button></div>
+  <p class="note">Tudo fica salvo neste navegador. Ajuste junto com ela, aos poucos.</p>
+  <div id="cfgBody"></div>
+  <input type="file" id="importFile" accept="application/json" class="hidden">
+</div></div>
+
+<div id="toast"></div>
+
+<script src="js/config.js"></script>
+<script src="js/robustez.js"></script>
+<script src="js/pwa.js"></script>
+<script src="js/palavras.js"></script>
+<script src="js/voz.js"></script>
+<script src="js/avisos.js"></script>
+<script src="js/ponteiro.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/ia.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

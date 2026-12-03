@@ -1,0 +1,91 @@
+RELMA — comunicação pelos olhos
+===============================
+
+INSTALAR COMO APLICATIVO (recomendado)
+- Abra o endereço do app no Google Chrome: https://gustavosunidos27.github.io/Relma/
+- Clique em "Instalar" (no topo do app ou no ícone da barra de endereço).
+  Ele ganha ícone próprio, abre em tela cheia, funciona sem internet e a câmera
+  não fica pedindo permissão.
+- Tablet Android: Chrome > menu (⋮) > "Instalar app" / "Adicionar à tela inicial".
+- iPad: Safari > Compartilhar > "Adicionar à Tela de Início".
+- Quando houver versão nova, aparece um botão verde "Atualizar app" no topo:
+  toque nele quando ela não estiver no meio de uma frase.
+- O app guarda sozinho uma cópia dos ajustes por dia (Ajustes > Cópias de segurança).
+
+COMO ABRIR
+- Jeito mais fácil: dê dois cliques em "Abrir Relma.bat". Ele abre o app em tela cheia,
+  num Chrome separado só para ele, já liga a câmera sem perguntar e mantém a tela acesa.
+  Para abrir sozinho quando o computador ligar: aperte Windows+R, digite shell:startup,
+  e coloque ali um atalho do "Abrir Relma.bat".
+  Atenção: esse Chrome separado começa sem ajustes. Na primeira vez, no Chrome normal,
+  vá em Ajustes > Exportar ajustes e depois, no app aberto pelo .bat, Importar ajustes.
+- Ou dê dois cliques em index.html. Se abrir em outro navegador, clique com o botão direito >
+  "Abrir com" > Google Chrome. Precisa de internet na primeira vez (para baixar o
+  reconhecimento do rosto).
+- Clique em "Começar com a câmera" e permita a câmera.
+- Botão "Tela cheia" para usar na TV.
+
+QUATRO JEITOS DE ESCOLHER (botão amarelo no topo, ao lado do nome)
+1. Piscada com varredura (padrão, igual à prancheta)
+   - 1 piscada = sim / escolhe   - 2 piscadas = não / volta / apaga
+   - olhos fechados 3 s = pausa e retoma
+   - Comece pelo botão "Calibrar": ela pisca 5 vezes e o app aprende o jeito dela.
+2. Olhar para esquerda/direita (estilo Google Look to Speak)
+   - A tela se divide em dois lados; olhar para um lado por ~1 s escolhe aquela metade.
+   - Olhar para cima volta ao início.
+   - Precisa calibrar (botão "Calibrar" com esse modo ligado): ela segue uma bolinha.
+3. Apontar com os olhos (a webcam vira um "mouse" do olhar)
+   - Um círculo amarelo segue o olhar dela. Parar o olhar num botão escolhe
+     (ou, se preferir, olhar e piscar uma vez — Ajustes > Apontar).
+   - As letras ficam em grupos grandes: primeiro o grupo, depois a letra.
+   - Calibração de 11 bolinhas (~30 s). Se o círculo desviar com o tempo
+     (ela mexeu a cabeça), use "Ajuste rápido" no topo: só 2 segundos.
+   - Webcam tem precisão limitada: funciona melhor com o rosto perto (50–80 cm)
+     e luz suave de frente. Use "Posicionar a câmera" para conferir.
+4. Mouse ou rastreador
+   - Para rastreador ocular dedicado (Tobii/PCEye), mouse de cabeça, ou para quem cuida.
+
+TESTAR SEM CÂMERA
+- Segure a barra de ESPAÇO = olho fechado (toque rápido = piscada natural, ignorada).
+- Setas ← → ↑ = olhar para esquerda / direita / cima.
+- Mouse: clicar em qualquer botão também funciona (útil para quem cuida).
+
+FRASES, HISTÓRICO E SIM/NÃO
+- FRASES: categorias editáveis em Ajustes (linha com # cria categoria).
+- "Já falei": as últimas frases que ela falou, para repetir rápido.
+- SIM / NÃO: tela gigante para responder perguntas.
+
+INTELIGÊNCIA ARTIFICIAL (opcional, pago por uso, centavos por dia)
+- Crie uma chave em https://console.anthropic.com (API Keys) e cole em Ajustes > IA.
+- Botão IA: ela digita só as iniciais ("qa") ou o começo, e a IA sugere frases inteiras
+  ("Quero água") na segunda linha.
+- Botão "Ouvir pergunta": quem está com ela aperta e faz a pergunta em voz alta; a IA
+  sugere respostas prontas. (O reconhecimento de voz é do Google, pelo Chrome.)
+- Preencha "Sobre ela" com nomes da família, gostos e rotina: melhora muito as sugestões.
+- Privacidade: o texto que ela escreve, a pergunta ouvida e o "Sobre ela" vão para a IA.
+
+AVISO NO CELULAR (grátis)
+- No celular de quem cuida, instale o app "ntfy" (Android/iPhone), toque em + e assine um
+  tópico com nome difícil de adivinhar (ex.: relma-chamar-x7k2p).
+- Coloque o mesmo nome em Ajustes > Avisos. Ao escolher CHAMAR, o celular toca.
+- ENVIAR manda o texto escrito para o tópico da família.
+
+VOZ DELA (ElevenLabs)
+- Com áudios antigos dela é possível clonar a voz. O programa de impacto da ElevenLabs
+  dá licença gratuita para quem perdeu a fala: https://elevenlabs.io/impact-program
+- Cole a chave e o ID da voz em Ajustes > Voz.
+
+CASA
+- Botões que chamam webhooks (Alexa via Voice Monkey, IFTTT, Home Assistant).
+  Uma linha por botão:  Liga a luz | https://endereco-do-webhook
+
+LEVAR PARA OUTRO APARELHO
+- Ajustes > Dados > Exportar ajustes (gera relma-ajustes.json). No outro aparelho,
+  Importar ajustes. O arquivo contém as chaves de API: guarde com cuidado.
+
+SE ALGO DER ERRADO
+- Ajustes > Dados e diagnóstico > Copiar diagnóstico, e cole na conversa com o Claude.
+- O app reabre a câmera sozinho se ela travar, mantém a tela acesa e avisa na tela
+  quando o rosto dela some por mais de 15 segundos.
+
+As chaves e ajustes ficam salvos só neste navegador, neste computador.
