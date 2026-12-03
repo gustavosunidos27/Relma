@@ -30,7 +30,7 @@
     samples.forEach(s => s.f.forEach((v, i) => { sd[i] += (v - mu[i]) ** 2 / N; }));
     for (let i = 0; i < m; i++) sd[i] = Math.max(Math.sqrt(sd[i]), 1e-4);
     const X = samples.map(s => expand(s.f.map((v, i) => (v - mu[i]) / sd[i])));
-    const n = X[0].length, lam = 2;
+    const n = X[0].length, lam = 3;
     const A = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => X.reduce((a, r) => a + r[i] * r[j], 0) + (i === j && i > 0 ? lam : 0)));
     const bx = Array.from({ length: n }, (_, i) => X.reduce((a, r, k) => a + r[i] * samples[k].x, 0));
     const by = Array.from({ length: n }, (_, i) => X.reduce((a, r, k) => a + r[i] * samples[k].y, 0));
@@ -44,7 +44,8 @@
     fit(samples) { model = fit(samples); R.store.set('relma_ptr', model); return model; },
     predict(f) { return (model && f) ? raw(model, f) : null; },
     nudge(dx, dy) { if (!model) return; model.off = [model.off[0] + dx, model.off[1] + dy]; R.store.set('relma_ptr', model); },
-    err: () => model ? model.err : null,
+    err: () => model ? (model.valErr ?? model.err) : null,
+    setValErr(e) { if (model) { model.valErr = e; R.store.set('relma_ptr', model); } },
     clear() { model = null; R.store.set('relma_ptr', null); },
     _fitRaw: fit, _raw: raw
   };

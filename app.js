@@ -267,7 +267,7 @@
   function onSingle() {
     if (scr === 'yesno') return yn(true);
     if (isGrid() && S.access === 'piscada') return chooseAt(snapT);
-    if (isGrid() && S.access === 'camcursor' && S.ptrSelect === 'piscada' && snapAim && snapAim.isConnected) { R.beep(990); return snapAim.click(); }
+    if (isGrid() && S.access === 'camcursor' && S.ptrSelect === 'piscada' && snapAim && snapAim.isConnected) { R.beep(990); learnFrom(snapAim); return snapAim.click(); }
     unfreeze();
   }
   function onDouble() {
@@ -342,45 +342,102 @@
   }
 
   // ================= apontar com os olhos (ponteiro pela câmera) =================
-  let ptrPos = null, aim = null, aimSince = 0, aimLost = 0, ptrCool = 0;
+  // Quatro camadas contra a tremedeira da webcam:
+  // 1) mediana dos últimos quadros  2) filtro One Euro (parado = muito suave, movimento = responde)
+  // 3) trava de fixação (olhar parado = círculo parado)  4) botões "grudentos" (só troca ao sair de verdade)
+  let ptrPos = null, aim = null, ptrCool = 0, dwellAcc = 0, lastPT = 0, fireAt = null;
+  let pfBuf = [], rawHist = [], euro = null, lockPt = null, outSince = 0, moving = false, slowSince = 0;
+  const stab = () => Math.max(1, Math.min(10, +S.ptrStab || 6)); // 1 = rápido · 10 = muito estável
+  function makeEuro() {
+    const s = stab(), minCut = 1.6 - 0.13 * (s - 1), beta = 1.2 - 0.08 * (s - 1), dCut = 1;
+    let x = null, dx = [0, 0], t = 0;
+    const alpha = (cut, dt) => 1 / (1 + 1 / (2 * Math.PI * cut * dt));
+    const f = (p, now) => {
+      if (!x) { x = [...p]; t = now; return x; }
+      const dt = Math.max(0.001, (now - t) / 1000); t = now;
+      const ad = alpha(dCut, dt);
+      dx = [dx[0] + ad * ((p[0] - x[0]) / dt - dx[0]), dx[1] + ad * ((p[1] - x[1]) / dt - dx[1])];
+      const a = alpha(minCut + beta * Math.hypot(dx[0], dx[1]), dt);
+      x = [x[0] + a * (p[0] - x[0]), x[1] + a * (p[1] - x[1])];
+      return x;
+    };
+    f.speed = () => Math.hypot(dx[0], dx[1]);
+    return f;
+  }
+  R.resetPtr = () => { ptrPos = null; pfBuf = []; rawHist = []; euro = null; lockPt = null; moving = false; };
+  const median = arr => arr[0].map((_, i) => R.median(arr.map(v => v[i])));
   function ptrFeed(f) {
     if (S.access !== 'camcursor' || !R.ptr.ready()) return;
     if (!f.face || !f.pf || closed || f.blink > Math.min(0.35, S.thr * 0.8)) return; // congela durante piscadas
-    const p = R.ptr.predict(f.pf); if (!p) return;
-    if (!ptrPos) { ptrPos = [...p]; return; }
-    const d = Math.hypot(p[0] - ptrPos[0], p[1] - ptrPos[1]);
-    let a = 1 - S.ptrSmooth; if (d > 0.18) a = Math.min(1, a * 3);
-    ptrPos[0] += a * (p[0] - ptrPos[0]); ptrPos[1] += a * (p[1] - ptrPos[1]);
+    const now = performance.now();
+    pfBuf.push(f.pf); const n = 2 + Math.round(stab() / 3); while (pfBuf.length > n) pfBuf.shift();
+    const raw = R.ptr.predict(median(pfBuf)); if (!raw) return;
+    rawHist.push({ t: now, p: raw }); while (rawHist.length && now - rawHist[0].t > 700) rawHist.shift();
+    const g = +S.ptrGain || 1;
+    const p = [0.5 + (raw[0] - 0.5) * g, 0.5 + (raw[1] - 0.5) * g];
+    if (!euro) euro = makeEuro();
+    const fp = euro(p, now);
+    // trava de fixação
+    const R0 = 0.012 + 0.005 * stab();
+    if (!lockPt) lockPt = [...fp];
+    const d = Math.hypot(fp[0] - lockPt[0], fp[1] - lockPt[1]);
+    if (moving) {
+      lockPt = [...fp];
+      if (euro.speed() < 0.12) { if (!slowSince) slowSince = now; if (now - slowSince > 150) moving = false; } else slowSince = 0;
+    } else if (d > R0) {
+      if (!outSince) outSince = now;
+      if (now - outSince > 90) { moving = true; slowSince = 0; lockPt = [...fp]; }
+    } else outSince = 0;
+    ptrPos = lockPt;
   }
   function aimAt(x, y) {
+    // botão "grudento": continua no mesmo enquanto o círculo estiver perto dele
+    if (aim && aim.isConnected) {
+      const r = aim.getBoundingClientRect(), m = Math.min(r.width, r.height) * 0.3;
+      if (x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m) return aim;
+    }
     const el = document.elementFromPoint(x, y); const t = el && el.closest('#board .cell, #yesno .yn');
     if (t) return t;
     let best = null, bd = Infinity; // ímã: o botão mais próximo, se estiver perto
     for (const c of $$(scr === 'yesno' ? '#yesno .yn' : '#board .cell')) {
       const r = c.getBoundingClientRect();
-      const d = Math.hypot(Math.max(r.left, Math.min(x, r.right)) - x, Math.max(r.top, Math.min(y, r.bottom)) - y);
-      if (d < bd) { bd = d; best = c; }
+      const dd = Math.hypot(Math.max(r.left, Math.min(x, r.right)) - x, Math.max(r.top, Math.min(y, r.bottom)) - y);
+      if (dd < bd) { bd = dd; best = c; }
     }
     return bd < innerWidth * 0.07 ? best : null;
   }
-  function clearAim() { if (aim) { aim.classList.remove('aim'); aim.style.setProperty('--p', 0); } aim = null; }
+  function clearAim() { if (aim) { aim.classList.remove('aim'); aim.style.setProperty('--p', 0); } aim = null; dwellAcc = 0; }
+  function learnFrom(el) { // auto-ajuste: ao escolher um botão, ela estava olhando para ele — corrige um pouco o desvio
+    if (S.ptrLearn !== '1' || !el || !rawHist.length) return;
+    const now = performance.now(), h = rawHist.filter(r => now - r.t < 450); if (h.length < 5) return;
+    const r = el.getBoundingClientRect(), g = +S.ptrGain || 1;
+    const tx = 0.5 + ((r.left + r.width / 2) / innerWidth - 0.5) / g, ty = 0.5 + ((r.top + r.height / 2) / innerHeight - 0.5) / g;
+    const mx = h.reduce((a, v) => a + v.p[0], 0) / h.length, my = h.reduce((a, v) => a + v.p[1], 0) / h.length;
+    const dx = tx - mx, dy = ty - my;
+    if (Math.hypot(dx, dy) < 0.2) R.ptr.nudge(dx * 0.15, dy * 0.15);
+  }
   function ptrTick(now) {
+    const dt = Math.min(100, now - (lastPT || now)); lastPT = now;
     const el = $('#ptr'), live = isGrid() || scr === 'yesno';
     const on = S.access === 'camcursor' && live && !!ptrPos;
-    el.classList.toggle('hidden', !on);
+    el.classList.toggle('hidden', !on || S.ptrShow === '0');
     if (!on) { if (aim) clearAim(); return; }
     const x = Math.max(0, Math.min(1, ptrPos[0])) * innerWidth, y = Math.max(0, Math.min(1, ptrPos[1])) * innerHeight;
     el.style.transform = `translate(${x}px,${y}px)`;
     el.classList.toggle('off', closed);
     if (now < ptrCool || closed) return;
     const t = aimAt(x, y);
-    if (t !== aim) {
-      if (!t && aim && aim.isConnected) { if (!aimLost) aimLost = now; if (now - aimLost < 300) return; }
-      clearAim(); aim = t; aimSince = now; aimLost = 0; if (aim) aim.classList.add('aim');
-    } else aimLost = 0;
+    if (t !== aim) { clearAim(); aim = t; if (aim) aim.classList.add('aim'); }
     if (!aim || S.ptrSelect !== 'tempo') return;
-    const p = Math.min(1, (now - aimSince) / S.dwellMs); aim.style.setProperty('--p', p);
-    if (p >= 1) { const a = aim; clearAim(); ptrCool = now + 500; R.beep(990); a.click(); }
+    // depois de uma escolha, o botão que surgir no mesmo lugar só conta se ela continuar olhando bem mais tempo
+    // (evita escolher em sequência sem querer)
+    let need = +S.dwellMs;
+    if (fireAt) {
+      if (Math.hypot(x - fireAt.x, y - fireAt.y) > innerWidth * 0.06) fireAt = null; else need *= 2;
+    }
+    dwellAcc += dt;
+    const p = Math.min(1, dwellAcc / need); aim.style.setProperty('--p', p);
+    if (p >= 1) { const a = aim; learnFrom(a); clearAim(); fireAt = { x, y }; ptrCool = now + 600; R.beep(990); a.click(); }
   }
 
   // ================= mouse / rastreador externo =================
@@ -563,24 +620,40 @@
 
   async function calibPtr() {
     if (!await calibStart(true)) return;
-    const pts = [[50, 50], [10, 12], [50, 12], [90, 12], [90, 50], [90, 88], [50, 88], [10, 88], [10, 50], [30, 30], [70, 70]];
-    const samples = [];
+    const pts = [[50, 50], [8, 10], [50, 10], [92, 10], [92, 50], [92, 90], [50, 90], [8, 90], [8, 50], [29, 30], [71, 30], [29, 70], [71, 70]];
+    const samples = [], ok = f => f.face && f.pf && f.blink < Math.min(0.35, S.thr * 0.8);
+    // descarta as amostras mais distantes da mediana de cada ponto (olhar escapando, piscadela)
+    const clean = arr => {
+      if (arr.length < 6) return arr;
+      const med = arr[0].map((_, i) => R.median(arr.map(v => v[i])));
+      const dist = v => Math.hypot(...v.map((x, i) => x - med[i]));
+      return [...arr].sort((u, v) => dist(u) - dist(v)).slice(0, Math.ceil(arr.length * 0.7));
+    };
     try {
       calShow('Olhe para cada bolinha amarela', 'Fique olhando até ela diminuir. Tente não mexer a cabeça.');
       R.speak('Olhe para cada bolinha amarela, até ela ficar pequenininha.'); await cwait(4000);
       for (let i = 0; i < pts.length; i++) {
         const [x, y] = pts[i]; dotAt(x, y, true); calShow('', `${i + 1} de ${pts.length}`);
-        await cwait(900);
-        const s = (await sample(1100)).filter(f => f.face && f.pf && f.blink < Math.min(0.35, S.thr * 0.8));
-        s.forEach(f => samples.push({ f: f.pf, x: x / 100, y: y / 100 }));
+        await cwait(1000);
+        clean((await sample(1300)).filter(ok).map(f => f.pf)).forEach(pf => samples.push({ f: pf, x: x / 100, y: y / 100 }));
+      }
+      if (samples.length < 80) throw new Error('rosto');
+      R.ptr.fit(samples); R.resetPtr();
+      // validação em pontos novos: mede a precisão de verdade
+      calShow('Agora só mais 4 bolinhas', 'para conferir a precisão'); await cwait(1200);
+      const val = [[30, 22], [70, 22], [30, 78], [70, 78]]; let err = 0, nv = 0;
+      for (const [x, y] of val) {
+        dotAt(x, y, true); calShow('', 'conferindo…'); await cwait(1000);
+        const fs = clean((await sample(1100)).filter(ok).map(f => f.pf)); if (fs.length < 5) continue;
+        const pr = R.ptr.predict(fs[0].map((_, i) => R.median(fs.map(v => v[i]))));
+        err += Math.hypot(pr[0] - x / 100, pr[1] - y / 100); nv++;
       }
       $('#calDot').style.display = 'none';
-      if (samples.length < 60) throw new Error('rosto');
-      const m = R.ptr.fit(samples); ptrPos = null;
-      const pct = Math.round(m.err * 100);
-      calShow(pct <= 12 ? 'Pronto!' : 'Calibrado, mas com pouca precisão',
-        `Erro médio: cerca de ${pct}% da tela. ` + (pct > 12 ? 'Melhore a luz no rosto, aproxime a câmera e calibre de novo.' : 'Se o círculo começar a desviar, use "Ajuste rápido".'));
-      R.speak('Pronto.'); await cwait(5000);
+      const pct = nv ? Math.round(err / nv * 100) : Math.round(R.ptr.err() * 100);
+      R.ptr.setValErr && R.ptr.setValErr(pct / 100);
+      calShow(pct <= 10 ? 'Pronto! Boa precisão' : pct <= 16 ? 'Pronto' : 'Calibrado, mas com pouca precisão',
+        `Desvio médio: cerca de ${pct}% da tela. ` + (pct > 16 ? 'Melhore a luz no rosto, aproxime a câmera e calibre de novo.' : 'Os botões "puxam" o círculo, então dá para usar. Se desviar com o tempo, use "Ajuste rápido".'));
+      R.speak('Pronto.'); await cwait(5500);
     } catch (e) {
       $('#calDot').style.display = 'none';
       if (e.message === 'rosto') { calShow('Não consegui ver os olhos direito', 'Use "Posicionar a câmera", melhore a luz e tente de novo.'); await R.sleep(4500); }
@@ -596,7 +669,7 @@
       const s = (await sample(1200)).filter(f => f.face && f.pf && f.blink < 0.35).map(f => R.ptr.predict(f.pf));
       if (s.length < 10) throw new Error('rosto');
       const mx = s.reduce((a, p) => a + p[0], 0) / s.length, my = s.reduce((a, p) => a + p[1], 0) / s.length;
-      R.ptr.nudge(0.5 - mx, 0.5 - my); ptrPos = null; calShow('Ajustado', ''); await cwait(1000);
+      R.ptr.nudge(0.5 - mx, 0.5 - my); R.resetPtr(); calShow('Ajustado', ''); await cwait(1000);
     } catch (e) {}
     calibEnd();
   }
@@ -631,8 +704,11 @@
     { k: 'gazeDwell', t: 'Tempo olhando para um lado para escolher (ms)', type: 'range', min: 400, max: 3000, step: 50 },
     { h: 'Apontar', show: () => pointing() },
     { k: 'ptrSelect', t: 'Como escolher o botão apontado', type: 'select', opts: [['tempo', 'Parar o olhar no botão'], ['piscada', 'Olhar e piscar uma vez']], show: () => S.access === 'camcursor' },
-    { k: 'dwellMs', t: 'Tempo parado sobre o botão para escolher (ms)', type: 'range', min: 400, max: 3000, step: 50 },
-    { k: 'ptrSmooth', t: 'Suavidade do círculo', n: 'Mais alto = mais estável e mais lento.', type: 'range', min: 0.3, max: 0.95, step: 0.05, show: () => S.access === 'camcursor' },
+    { k: 'dwellMs', t: 'Tempo parado sobre o botão para escolher (ms)', n: 'Se escolhe sem querer, aumente. A barra amarela enche dentro do botão.', type: 'range', min: 400, max: 3000, step: 50 },
+    { k: 'ptrStab', t: 'Estabilidade do círculo', n: '1 = rápido e solto · 10 = bem firme. Se ele treme ou corre demais, aumente.', type: 'range', min: 1, max: 10, step: 1, show: () => S.access === 'camcursor' },
+    { k: 'ptrGain', t: 'Alcance do olhar', n: 'Menor que 1 = o círculo anda menos para o mesmo movimento do olho (mais calmo). Maior que 1 = alcança as bordas com menos esforço.', type: 'range', min: 0.6, max: 1.4, step: 0.05, show: () => S.access === 'camcursor' },
+    { k: 'ptrShow', t: 'Mostrar o círculo', n: 'Sem o círculo, só o botão apontado fica destacado — muita gente acha menos cansativo.', type: 'select', opts: [['1', 'Sim'], ['0', 'Não, só destacar o botão']], show: () => S.access === 'camcursor' },
+    { k: 'ptrLearn', t: 'Auto-ajuste com o uso', n: 'A cada escolha, o app corrige um pouquinho o desvio do círculo.', type: 'select', opts: [['1', 'Ligado'], ['0', 'Desligado']], show: () => S.access === 'camcursor' },
     { k: 'bigKeys', t: 'Letras em grupos grandes', n: 'Primeiro escolhe o grupo, depois a letra: botões maiores, mais fácil de acertar.', type: 'select', opts: [['1', 'Sim (recomendado)'], ['0', 'Não, todas as letras na tela']] },
     { acts: [['Ajuste rápido do ponteiro', recenter]], show: () => S.access === 'camcursor' },
     { h: 'Teclado' },
@@ -752,6 +828,7 @@
     if (k === 'showVideo') R.applyVideo();
     if (k === 'theme' || k === 'textScale' || k === 'nome') applyLook();
     if (k.startsWith('ded')) fillDed();
+    if (k === 'ptrStab') R.resetPtr();
     updVis();
   });
   $('#btnCfg').onclick = openCfg; $('#cfgClose').onclick = closeCfg;
