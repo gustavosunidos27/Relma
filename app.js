@@ -607,6 +607,10 @@
     { h: 'Perfil' },
     { k: 'nome', t: 'Nome dela', type: 'text' },
     { k: 'sobre', t: 'Sobre ela (ajuda a IA a acertar)', n: 'Nomes da família e cuidadores, gostos, rotina, jeito de falar. É enviado para a IA junto com o que ela escreve.', type: 'textarea', wide: 1 },
+    { h: 'Tela inicial', n: 'A dedicatória aparece na abertura do app, antes de começar.' },
+    { k: 'dedPara', t: 'Para quem', type: 'text' },
+    { k: 'dedTexto', t: 'Dedicatória', n: 'Cada linha vira um parágrafo.', type: 'textarea', wide: 1 },
+    { k: 'dedAssin', t: 'Assinatura', type: 'textarea', wide: 1 },
     { h: 'Aparência' },
     { k: 'theme', t: 'Tema', type: 'select', opts: [['noite', 'Noite (azul escuro)'], ['dia', 'Dia (claro)'], ['contraste', 'Alto contraste (preto e amarelo)']] },
     { k: 'textScale', t: 'Tamanho das letras', type: 'range', min: 0.7, max: 1.4, step: 0.05 },
@@ -747,6 +751,7 @@
     if (k === 'thr') $('#meterThr').style.left = v * 100 + '%';
     if (k === 'showVideo') R.applyVideo();
     if (k === 'theme' || k === 'textScale' || k === 'nome') applyLook();
+    if (k.startsWith('ded')) fillDed();
     updVis();
   });
   $('#btnCfg').onclick = openCfg; $('#cfgClose').onclick = closeCfg;
@@ -786,11 +791,23 @@
   $('#btnCal').onclick = () => calibFor(S.access);
   $('#btnRecenter').onclick = recenter;
   $('#btnFull').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
-  function begin(cam) { R.audioInit(); R.keepAwake(); show('#start', false); scr = 'board'; restart(); if (cam) R.startCam(); }
+  let autoT = null;
+  function begin(cam) { clearTimeout(autoT); R.audioInit(); R.keepAwake(); show('#start', false); scr = 'board'; restart(); if (cam) R.startCam(); }
   $('#goCam').onclick = () => begin(true); $('#goKey').onclick = () => begin(false);
+  function fillDed() {
+    $('#dedTo').textContent = S.dedPara || '';
+    $('#dedBody').innerHTML = (S.dedTexto || '').split(/\n+/).filter(x => x.trim()).map(p => `<p>${esc(p)}</p>`).join('');
+    $('#dedSign').innerHTML = esc(S.dedAssin || '').replace(/\n/g, '<br>');
+    show('#dedic', !!((S.dedPara || '') + (S.dedTexto || '')).trim());
+  }
+  $('#dedListen').onclick = () => { R.audioInit(); R.speak([S.dedPara, S.dedTexto, S.dedAssin].filter(Boolean).join('. ').replace(/\n/g, ' ')); };
   addEventListener('resize', () => { if (isGrid() && S.access !== 'olhar') render(); });
 
   applyLook(); modeLabel(); build(); render();
-  if (location.hash === '#auto') setTimeout(() => begin(true), 300);
+  fillDed();
+  if (location.hash === '#auto') { // aberto pelo atalho: mostra a dedicatória por alguns segundos e começa sozinho
+    show('#autoBar', true); requestAnimationFrame(() => requestAnimationFrame(() => $('#autoBar').classList.add('go')));
+    autoT = setTimeout(() => begin(true), 10000);
+  }
   R.log('app aberto');
 })();

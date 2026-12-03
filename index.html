@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Relma">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Cormorant+Garamond:ital,wght@0,600;1,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
@@ -50,18 +50,39 @@
 <div id="camWrap" class="hidden"><video id="cam" playsinline muted></video><span id="faceTxt">—</span></div>
 
 <div id="start" class="screen">
-  <div class="startCard">
-    <span class="logo big" data-ic="logo"></span>
-    <h1>Relma</h1>
-    <p class="tag">Comunicação pelos olhos</p>
-    <p> As linhas acendem uma de cada vez, como na prancheta: <b>uma piscada</b> escolhe, <b>duas piscadas</b> voltam, <b>olhos fechados por 3 segundos</b> pausam.</p>
-    <div class="btns">
-      <button class="big" id="goCam">Começar com a câmera</button>
-      <button class="ghost" id="goKey">Testar com o teclado</button>
-      <button class="ghost hidden" id="goInstall" data-ic="install"><span>Instalar no aparelho</span></button>
-    </div>
-    <p class="small">Teste sem câmera: segure a barra de espaço (= olho fechado) · setas ← → ↑ (= olhar para os lados) · mouse.</p>
+  <div class="startWrap">
+    <section class="startHero">
+      <svg class="eyeMark" viewBox="0 0 120 84" aria-hidden="true">
+        <path class="lashes" d="M60 4v9M33 10l5 8M87 10l-5 8"/>
+        <g class="eyeLid">
+          <path class="eyeShape" d="M8 48s20-30 52-30 52 30 52 30-20 30-52 30S8 48 8 48z"/>
+          <circle cx="60" cy="48" r="15" class="iris"/>
+          <circle cx="65.5" cy="42.5" r="4.2" class="glint"/>
+        </g>
+      </svg>
+      <h1>Relma</h1>
+      <p class="tag">Comunicação pelos olhos</p>
+      <ul class="howto">
+        <li><b>1 piscada</b><span>sim · escolher</span></li>
+        <li><b>2 piscadas</b><span>não · voltar</span></li>
+        <li><b>Olhos fechados 3 s</b><span>pausar e retomar</span></li>
+      </ul>
+      <div class="btns">
+        <button class="big" id="goCam" data-ic="cam"><span>Começar</span></button>
+        <button class="ghost" id="goKey"><span>Testar com o teclado</span></button>
+        <button class="ghost hidden" id="goInstall" data-ic="install"><span>Instalar no aparelho</span></button>
+      </div>
+      <div id="autoBar" class="hidden"><span>Começando em instantes…</span><i></i></div>
+    </section>
+    <aside class="dedic" id="dedic">
+      <p class="dedLabel">Dedicatória</p>
+      <p class="dedTo" id="dedTo"></p>
+      <div class="dedBody" id="dedBody"></div>
+      <p class="dedSign" id="dedSign"></p>
+      <button class="dedListen" id="dedListen" data-ic="speak"><span>Ouvir a dedicatória</span></button>
+    </aside>
   </div>
+  <p class="startFoot">Para testar sem câmera: segure a barra de espaço (= olho fechado) · setas ← → ↑ (= olhar para os lados)</p>
 </div>
 
 <div id="modes" class="screen hidden">

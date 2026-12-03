@@ -95,11 +95,6 @@ svg.ic{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke
 .big{display:inline-flex;align-items:center;gap:8px;background:var(--hi);color:var(--hiInk);border:0;border-radius:12px;padding:14px 26px;font-size:20px;font-weight:700;min-height:52px}
 .ghost{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 22px;font-size:18px;min-height:50px;color:var(--ink)}
 .big:focus-visible,.ghost:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
-#start{background:radial-gradient(1200px 600px at 50% 30%,color-mix(in srgb,var(--hi) 10%,var(--bg)),var(--bg));padding:4vw}
-.startCard{max-width:780px;display:flex;flex-direction:column;align-items:center;gap:18px}
-.logo.big svg{width:84px;height:84px;stroke:var(--hi);stroke-width:1.6}
-#start h1{font-size:clamp(34px,6vh,60px);margin:0;line-height:1.05}
-#start p{font-size:19px;line-height:1.5;margin:0}
 .btns{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
 
 #modes{background:rgba(3,6,12,.82);z-index:28;padding:3vh 3vw}
@@ -183,4 +178,38 @@ svg.ic{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke
 @keyframes shrink{from{width:72px;height:72px}to{width:20px;height:20px}}
 
 .ib.upd{background:var(--ok);border-color:var(--ok);color:#04140a;font-weight:700}
-#start .tag{font-size:22px;color:var(--hi);font-weight:700;margin-top:-10px}
+
+/* ---------- tela inicial ---------- */
+#start{justify-content:flex-start;overflow:auto;padding:clamp(24px,5vh,64px) clamp(20px,5vw,80px) 28px;
+  background:radial-gradient(900px 520px at 22% 30%,color-mix(in srgb,var(--hi) 13%,transparent),transparent 70%),
+             radial-gradient(800px 600px at 85% 80%,color-mix(in srgb,#5ec8ff 9%,transparent),transparent 70%),var(--bg)}
+.startWrap{flex:1;width:min(1240px,100%);display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,5vw,80px);align-items:center;text-align:left}
+.startHero{display:flex;flex-direction:column;align-items:flex-start;gap:18px}
+.eyeMark{width:clamp(110px,15vh,160px);height:auto;overflow:visible}
+.eyeMark path,.eyeMark .eyeShape{fill:none;stroke:var(--hi);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.eyeMark .iris{fill:var(--hi)}.eyeMark .glint{fill:var(--bg)}
+.eyeMark .eyeLid{transform-box:fill-box;transform-origin:50% 50%;animation:piscar 6s ease-in-out infinite}
+@keyframes piscar{0%,88%,100%{transform:scaleY(1)}92%{transform:scaleY(.06)}}
+#start h1{font-size:clamp(64px,13vh,132px);line-height:.92;margin:4px 0 0;letter-spacing:-.02em;font-weight:700}
+#start .tag{font-size:clamp(20px,2.8vh,28px);color:var(--hi);font-weight:700;margin:0}
+.howto{list-style:none;padding:0;margin:10px 0 6px;display:flex;flex-wrap:wrap;gap:10px}
+.howto li{background:color-mix(in srgb,var(--panel) 85%,transparent);border:1px solid var(--line);border-radius:14px;padding:10px 16px;display:flex;flex-direction:column;min-width:150px}
+.howto b{font-size:18px}.howto span{font-size:15px;color:var(--muted)}
+#start .btns{justify-content:flex-start;margin-top:6px}
+#start .big{font-size:22px;padding:16px 34px;min-height:60px;box-shadow:0 10px 30px color-mix(in srgb,var(--hi) 30%,transparent)}
+#autoBar{display:flex;flex-direction:column;gap:8px;width:min(420px,100%);color:var(--muted);font-size:16px}
+#autoBar i{display:block;height:6px;border-radius:3px;background:var(--hi);width:0;transition:width 10s linear}
+#autoBar.go i{width:100%}
+.dedic{position:relative;background:var(--paper);color:var(--paperInk);border-radius:22px;padding:clamp(26px,4vh,44px) clamp(24px,3vw,44px);
+  box-shadow:0 30px 80px rgba(0,0,0,.35);border-top:6px solid var(--hi)}
+.dedic::before{content:"“";position:absolute;top:-6px;right:28px;font:600 140px/1 "Cormorant Garamond",Georgia,serif;color:color-mix(in srgb,var(--hi) 55%,transparent)}
+.dedLabel{margin:0 0 10px;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#8a6d12;font-weight:700}
+.dedTo{margin:0 0 18px;font:600 clamp(26px,3.6vh,36px)/1.15 "Cormorant Garamond",Georgia,serif;color:#12161d}
+.dedBody p{margin:0 0 14px;font:500 italic clamp(20px,2.7vh,26px)/1.45 "Cormorant Garamond",Georgia,serif;color:#262b33}
+.dedSign{margin:18px 0 0;text-align:right;font:500 italic clamp(19px,2.5vh,24px)/1.35 "Cormorant Garamond",Georgia,serif;color:#5a4a16}
+.dedListen{display:inline-flex;align-items:center;gap:8px;margin-top:18px;background:transparent;border:1px solid #d6cdb4;border-radius:999px;padding:8px 16px;color:#5a4a16;font-size:15px;min-height:40px}
+.dedListen:hover,.dedListen:focus-visible{border-color:#8a6d12;outline:none}
+.startFoot{margin:24px 0 0;font-size:14px;color:var(--muted);text-align:center}
+[data-theme=contraste] .dedic{border:3px solid var(--hi)}
+@media (max-width:980px){.startWrap{grid-template-columns:1fr}.startHero{align-items:center;text-align:center}.howto,#start .btns{justify-content:center}#start{justify-content:flex-start}}
+@media (prefers-reduced-motion:reduce){.eyeMark .eyeLid{animation:none}#autoBar i{transition:none}}

@@ -28,6 +28,9 @@ window.R = {};
 
   R.DEF = {
     nome: 'Relma', sobre: '',
+    dedPara: 'Para Relma Lúcia Passos de Castro Mudo',
+    dedTexto: 'Este aplicativo leva o seu nome porque nasceu para você.\nCada letra que você escolhe com o olhar é a sua voz chegando até nós — e nós estaremos sempre aqui para ouvir.\nObrigado por nos ensinar, todos os dias, que o amor sempre encontra um jeito de se dizer.',
+    dedAssin: 'Com todo o nosso carinho,\nsua família',
     access: 'piscada',
     thr: 0.5, minBlink: 400, dblWin: 900, holdMs: 3000, eye: 'media',
     gazeDwell: 900, gazeCal: null, dwellMs: 1200,
